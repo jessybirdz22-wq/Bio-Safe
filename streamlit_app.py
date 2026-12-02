@@ -263,3 +263,90 @@ def generar_texto_historial(historial):
         texto += f"Tiempo:      {reg['tiempo']} h\n"
         texto += f"Semáforo:    {reg['semaforo']}\n"
         texto += f"Veredicto:   {reg['veredicto']}\n\n"
+    return texto
+
+# Inicializar historial en la sesión
+if "historial" not in st.session_state:
+    st.session_state.historial = []
+
+# --- ENCABEZADO VISUAL ---
+st.markdown("""
+<div class="biosafe-header">
+    <h1>❄️ Bio Safe</h1>
+    <p>Calculadora de Riesgo Alimentario · Control de Cadena de Frío</p>
+</div>
+""", unsafe_allow_html=True)
+
+# --- FORMULARIO DE EVALUACIÓN ---
+entorno_seleccionado = st.selectbox("1. Módulo de evaluación", MODULOS)
+modulo_num = 1 if entorno_seleccionado == MODULOS[0] else 2
+
+opcion_alimento = st.selectbox("2. Categoría de alimento", list(ALIMENTOS.keys()))
+
+if opcion_alimento == "Configuración personalizada":
+    col_a, col_b = st.columns(2)
+    with col_a:
+        nombre_alimento = st.text_input("Nombre del alimento", placeholder="Ej. Pescado")
+    with col_b:
+        temp_limite = st.number_input("Temperatura máxima segura (°C)", min_value=-20.0, max_value=25.0, value=4.0, step=0.5)
+else:
+    nombre_alimento, temp_limite = ALIMENTOS[opcion_alimento]
+
+col1, col2 = st.columns(2)
+with col1:
+    temp = st.number_input("Temperatura de exposición (°C)", min_value=-20.0, max_value=60.0, value=10.0, step=0.5)
+with col2:
+    tiempo = st.number_input("Tiempo de exposición (horas)", min_value=0.1, max_value=72.0, value=1.0, step=0.5)
+
+if st.button("❄️ Evaluar riesgo", type="primary", use_container_width=True):
+    if not nombre_alimento.strip():
+        st.error("Por favor, ingresa el nombre del alimento personalizado.")
+    else:
+        semaforo, veredicto, indice, color = calcular_riesgo(temp, tiempo, temp_limite, modulo_num)
+
+        st.markdown(f"""
+        <div class="resultado-card resultado-{color}">
+            <div class="resultado-titulo">{semaforo}</div>
+            <div>{veredicto}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.caption(f"Límite seguro: {temp_limite} °C | Índice de riesgo calculado: {indice}")
+
+        st.session_state.historial.append({
+            "modulo": entorno_seleccionado,
+            "alimento": nombre_alimento.strip(),
+            "temperatura": temp,
+            "tiempo": tiempo,
+            "semaforo": semaforo,
+            "veredicto": veredicto
+        })
+
+# --- HISTORIAL Y EXPORTACIÓN ---
+st.divider()
+st.subheader("Historial de evaluaciones")
+
+if len(st.session_state.historial) == 0:
+    st.info("Aún no hay evaluaciones registradas en esta sesión.")
+else:
+    for i, reg in enumerate(reversed(st.session_state.historial), start=1):
+        num_real = len(st.session_state.historial) - i + 1
+        with st.expander(f"Evaluación #{num_real} — {reg['alimento']} ({reg['semaforo']})"):
+            st.write(f"**Entorno:** {reg['modulo']}")
+            st.write(f"**Temperatura:** {reg['temperatura']} °C")
+            st.write(f"**Tiempo:** {reg['tiempo']} h")
+            st.write(f"**Veredicto:** {reg['veredicto']}")
+
+    col_btn1, col_btn2 = st.columns(2)
+    with col_btn1:
+        st.download_button(
+            label="Descargar historial (.txt)",
+            data=generar_texto_historial(st.session_state.historial),
+            file_name="historial_biosafe.txt",
+            mime="text/plain",
+            use_container_width=True
+        )
+    with col_btn2:
+        if st.button("Limpiar historial", use_container_width=True):
+            st.session_state.historial = []
+            st.rerun()
