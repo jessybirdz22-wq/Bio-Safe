@@ -3,9 +3,115 @@ import streamlit as st
 # Configuración de la página
 st.set_page_config(
     page_title="Bio Safe - Calculadora de Riesgo Alimentario",
-    page_icon="🛡️",
+    page_icon="❄️",
     layout="centered"
 )
+
+# --- ESTILOS PERSONALIZADOS (AZUL MARINO Y ROSA) ---
+st.markdown("""
+<style>
+    /* Fondo general suave con toque rosado */
+    .stApp {
+        background-color: #FDF4F8;
+        color: #0F2547;
+    }
+
+    /* Encabezado tipo banner */
+    .biosafe-header {
+        background: linear-gradient(135deg, #0F2547 0%, #1D3E73 100%);
+        padding: 2rem 1.5rem;
+        border-radius: 18px;
+        text-align: center;
+        color: #FFFFFF;
+        border-bottom: 5px solid #EC4899;
+        box-shadow: 0 8px 20px rgba(15, 37, 71, 0.15);
+        margin-bottom: 1.8rem;
+    }
+    .biosafe-header h1 {
+        color: #FFFFFF;
+        margin: 0;
+        font-size: 2.3rem;
+        letter-spacing: 0.5px;
+    }
+    .biosafe-header p {
+        color: #FBCFE8;
+        margin-top: 0.5rem;
+        margin-bottom: 0;
+        font-size: 1rem;
+    }
+
+    /* Títulos y etiquetas en azul marino */
+    h2, h3, label, .stMarkdown p {
+        color: #0F2547 !important;
+    }
+
+    /* Botón principal en rosa con efecto azul marino al pasar el cursor */
+    div.stButton > button[kind="primary"] {
+        background-color: #EC4899;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.2rem;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        background-color: #0F2547;
+        color: #FFFFFF;
+        border: none;
+    }
+
+    /* Botones secundarios y de descarga */
+    div.stDownloadButton > button, div.stButton > button:not([kind="primary"]) {
+        background-color: #FFFFFF;
+        color: #0F2547;
+        border: 2px solid #0F2547;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    div.stDownloadButton > button:hover, div.stButton > button:not([kind="primary"]):hover {
+        background-color: #FCE7F3;
+        border-color: #EC4899;
+        color: #0F2547;
+    }
+
+    /* Tarjetas de resultado (semáforo) */
+    .resultado-card {
+        padding: 1.2rem 1.4rem;
+        border-radius: 14px;
+        margin-top: 1rem;
+        margin-bottom: 0.6rem;
+        box-shadow: 0 4px 12px rgba(15, 37, 71, 0.08);
+    }
+    .resultado-verde {
+        background-color: #ECFDF5;
+        border-left: 6px solid #10B981;
+        color: #065F46;
+    }
+    .resultado-amarillo {
+        background-color: #FFFBEB;
+        border-left: 6px solid #F59E0B;
+        color: #92400E;
+    }
+    .resultado-rojo {
+        background-color: #FEF2F2;
+        border-left: 6px solid #EF4444;
+        color: #991B1B;
+    }
+    .resultado-titulo {
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+
+    /* Separadores en tono rosa */
+    hr {
+        border-color: #F9A8D4 !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 # --- DATOS FIJOS DE CONFIGURACIÓN ---
 MODULOS = ("Transporte Logístico", "Entorno Doméstico")
@@ -66,25 +172,22 @@ def generar_texto_historial(historial):
         texto += f"Veredicto:   {reg['veredicto']}\n\n"
     return texto
 
-# Inicializar historial en la sesión de Streamlit
+# Inicializar historial en la sesión
 if "historial" not in st.session_state:
     st.session_state.historial = []
 
-# --- INTERFAZ PRINCIPAL ---
-st.title("🛡️ Bio Safe")
-st.subheader("Calculadora de Riesgo Alimentario")
-st.write(
-    "Evalúa el riesgo de deterioro y proliferación microbiana tras una ruptura "
-    "en la cadena de frío en transporte logístico o entorno doméstico."
-)
+# --- ENCABEZADO VISUAL ---
+st.markdown("""
+<div class="biosafe-header">
+    <h1>❄️ Bio Safe</h1>
+    <p>Calculadora de Riesgo Alimentario · Control de Cadena de Frío</p>
+</div>
+""", unsafe_allow_html=True)
 
-st.divider()
-
-# 1. Módulo de evaluación
+# --- FORMULARIO DE EVALUACIÓN ---
 entorno_seleccionado = st.selectbox("1. Módulo de evaluación", MODULOS)
 modulo_num = 1 if entorno_seleccionado == MODULOS[0] else 2
 
-# 2. Categoría de alimento
 opcion_alimento = st.selectbox("2. Categoría de alimento", list(ALIMENTOS.keys()))
 
 if opcion_alimento == "Configuración personalizada":
@@ -96,31 +199,27 @@ if opcion_alimento == "Configuración personalizada":
 else:
     nombre_alimento, temp_limite = ALIMENTOS[opcion_alimento]
 
-# 3. Temperatura y tiempo de exposición
 col1, col2 = st.columns(2)
 with col1:
     temp = st.number_input("Temperatura de exposición (°C)", min_value=-20.0, max_value=60.0, value=10.0, step=0.5)
 with col2:
     tiempo = st.number_input("Tiempo de exposición (horas)", min_value=0.1, max_value=72.0, value=1.0, step=0.5)
 
-# Botón de evaluación
-if st.button("Evaluar riesgo", type="primary", use_container_width=True):
+if st.button("❄️ Evaluar riesgo", type="primary", use_container_width=True):
     if not nombre_alimento.strip():
         st.error("Por favor, ingresa el nombre del alimento personalizado.")
     else:
         semaforo, veredicto, indice, color = calcular_riesgo(temp, tiempo, temp_limite, modulo_num)
 
-        # Mostrar semáforo visual
-        if color == "verde":
-            st.success(f"**{semaforo}**\n\n{veredicto}")
-        elif color == "amarillo":
-            st.warning(f"**{semaforo}**\n\n{veredicto}")
-        else:
-            st.error(f"**{semaforo}**\n\n{veredicto}")
+        st.markdown(f"""
+        <div class="resultado-card resultado-{color}">
+            <div class="resultado-titulo">{semaforo}</div>
+            <div>{veredicto}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.caption(f"Límite seguro: {temp_limite} °C | Índice de riesgo calculado: {indice}")
 
-        # Guardar en el historial de la sesión
         st.session_state.historial.append({
             "modulo": entorno_seleccionado,
             "alimento": nombre_alimento.strip(),
@@ -132,7 +231,7 @@ if st.button("Evaluar riesgo", type="primary", use_container_width=True):
 
 # --- HISTORIAL Y EXPORTACIÓN ---
 st.divider()
-st.subheader("📋 Historial de evaluaciones")
+st.subheader("Historial de evaluaciones")
 
 if len(st.session_state.historial) == 0:
     st.info("Aún no hay evaluaciones registradas en esta sesión.")
@@ -148,13 +247,13 @@ else:
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
         st.download_button(
-            label="📥 Descargar historial (.txt)",
+            label="Descargar historial (.txt)",
             data=generar_texto_historial(st.session_state.historial),
             file_name="historial_biosafe.txt",
             mime="text/plain",
             use_container_width=True
         )
     with col_btn2:
-        if st.button("🗑️ Limpiar historial", use_container_width=True):
+        if st.button("Limpiar historial", use_container_width=True):
             st.session_state.historial = []
             st.rerun()
